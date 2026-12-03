@@ -3,7 +3,7 @@ const KEY = 'eduflow-demo-v1'
 export const DEFAULT_SETTINGS = {
   provider: 'anthropic',
   key: '',
-  model: 'claude-sonnet-4-5-20250929',
+  model: 'claude-sonnet-4-5',
 }
 
 export function defaultState() {

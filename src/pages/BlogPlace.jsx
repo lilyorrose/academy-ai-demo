@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react'
+import React, { useRef, useState } from 'react'
 import { BLOG_TOPICS, LOCAL_KEYWORDS, PLACE_CHECKLIST, REVIEWS } from '../data.js'
 import { buildBlog, buildPlaceNews, buildReviewReply } from '../lib/generate.js'
 import { copyText } from '../lib/clipboard.js'
@@ -20,6 +20,7 @@ export default function BlogPlace({ state, setChecklist, showToast }) {
   const [newsTopic, setNewsTopic] = useState('winter')
   const [replies, setReplies] = useState({})
   const [activeReview, setActiveReview] = useState(REVIEWS[0].id)
+  const draftRef = useRef(null)
 
   const toggleKeyword = (k) => {
     setKeywords((prev) => (prev.includes(k) ? prev.filter((x) => x !== k) : [...prev, k]))
@@ -39,6 +40,9 @@ export default function BlogPlace({ state, setChecklist, showToast }) {
   const makeBlog = () => {
     setDraft(buildBlog({ topic, keywords }))
     showToast('초안을 만들었어요. 복사해서 네이버에 붙여넣으세요.', 'ok')
+    if (window.innerWidth < 1024) {
+      setTimeout(() => draftRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 120)
+    }
   }
 
   const makeNews = () => {
@@ -50,6 +54,8 @@ export default function BlogPlace({ state, setChecklist, showToast }) {
   const reply = replies[activeReview] ?? buildReviewReply({ rating: review.rating, text: review.text })
   const checkedCount = PLACE_CHECKLIST.filter((c) => state.checklist[c.id]).length
   const charCount = draft.replace(/\s/g, '').length
+  const title = (draft.match(/^\[제목\]\s*(.*)$/m) || [])[1] || ''
+  const body = draft.replace(/^\[제목\].*\n?/m, '').trim()
 
   return (
     <div className="space-y-4 pt-1">
@@ -83,7 +89,7 @@ export default function BlogPlace({ state, setChecklist, showToast }) {
 
       {tab === 'blog' && (
         <div className="grid gap-4 lg:grid-cols-[340px_1fr]">
-          <section className="card p-4">
+          <section className="card h-fit p-4">
             <h3 className="text-[13.5px] font-bold text-[#191f28]">1. 무슨 글을 쓸까요</h3>
             <div className="mt-2.5 flex flex-wrap gap-1.5">
               {BLOG_TOPICS.map((t) => (
@@ -141,7 +147,7 @@ export default function BlogPlace({ state, setChecklist, showToast }) {
             </div>
           </section>
 
-          <section className="card overflow-hidden">
+          <section ref={draftRef} className="card scroll-mt-16 overflow-hidden">
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#e5e8eb] px-4 py-2.5">
               <h3 className="text-[13.5px] font-bold text-[#191f28]">초안</h3>
               {draft && (
@@ -160,8 +166,21 @@ export default function BlogPlace({ state, setChecklist, showToast }) {
             </div>
             {draft ? (
               <>
-                <div className="max-h-[560px] overflow-auto bg-white px-5 py-4">
-                  <pre className="pre whitespace-pre-wrap text-[12.5px] leading-[1.85] text-[#333d4b]">{draft}</pre>
+                <div className="bg-white px-5 py-4">
+                  <div className="mb-3 rounded-xl border border-[#e5e8eb] bg-[#fbfcfd] px-3 py-2.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <p className="text-[10px] font-semibold text-[#8b95a1]">제목</p>
+                      <button
+                        type="button"
+                        className="text-[10.5px] font-semibold text-[#3182f6]"
+                        onClick={() => copy(title, '제목을 복사했어요')}
+                      >
+                        복사
+                      </button>
+                    </div>
+                    <p className="mt-0.5 text-[13px] font-bold leading-snug text-[#191f28]">{title}</p>
+                  </div>
+                  <pre className="pre whitespace-pre-wrap text-[12.5px] leading-[1.85] text-[#333d4b]">{body}</pre>
                 </div>
                 <div className="flex items-start gap-2 border-t border-[#e5e8eb] bg-[#fbfcfd] px-4 py-2.5">
                   <Icon name="alert" className="mt-0.5 h-3.5 w-3.5 flex-none text-[#b0b8c1]" />

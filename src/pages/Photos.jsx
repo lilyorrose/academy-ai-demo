@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react'
+import React, { useMemo, useRef, useState } from 'react'
 import { FOLDER_ROOT, SAMPLE_PHOTOS } from '../data.js'
 import { Icon, Badge, Bar } from '../ui.jsx'
 
@@ -31,6 +31,7 @@ export default function Photos({ students, state, showToast }) {
   const [progress, setProgress] = useState(0)
   const [manual, setManual] = useState({}) // photoId -> studentId
   const [dragId, setDragId] = useState(null)
+  const folderRef = useRef(null)
 
   const assigned = useMemo(
     () => SAMPLE_PHOTOS.map((p) => ({ ...p, studentId: manual[p.id] || p.studentId })),
@@ -56,6 +57,9 @@ export default function Photos({ students, state, showToast }) {
         setTimeout(() => {
           setPhase('done')
           showToast(`${count}장을 날짜·학생별로 정리했어요`, 'ok')
+          if (window.innerWidth < 1024) {
+            setTimeout(() => folderRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 700)
+          }
         }, 220)
       }
     }, 130)
@@ -71,6 +75,20 @@ export default function Photos({ students, state, showToast }) {
     })
     return [...map.entries()]
   }, [assigned, students, selected])
+
+  const tree = useMemo(() => {
+    const months = new Map()
+    grouped.forEach(([path, photos]) => {
+      const segs = path.split('/')
+      const month = `${segs[1]} ${segs[2]}`
+      const day = segs[3]
+      if (!months.has(month)) months.set(month, new Map())
+      const days = months.get(month)
+      if (!days.has(day)) days.set(day, [])
+      days.get(day).push({ student: segs[4], photos })
+    })
+    return [...months.entries()]
+  }, [grouped])
 
   const handleDrop = (studentId) => {
     if (!dragId) return
@@ -110,7 +128,7 @@ export default function Photos({ students, state, showToast }) {
 
       <div className="grid gap-4 lg:grid-cols-[1fr_380px]">
         {/* 사진 */}
-        <section className="card">
+        <section className="card h-fit">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#e5e8eb] px-4 py-2.5">
             <div className="flex items-center gap-2">
               <h3 className="text-[13.5px] font-bold text-[#191f28]">오늘 찍은 사진</h3>
@@ -150,7 +168,7 @@ export default function Photos({ students, state, showToast }) {
             {assigned.map((p) => {
               const s = students.find((x) => x.id === p.studentId)
               const on = selected.includes(p.id)
-              const isNew = phase === 'done' && on
+              const isNew = phase === 'done'
               return (
                 <button
                   key={p.id}
@@ -199,7 +217,7 @@ export default function Photos({ students, state, showToast }) {
 
         {/* 폴더 */}
         <div className="space-y-3">
-          <section className="card overflow-hidden">
+          <section ref={folderRef} className="card scroll-mt-16 overflow-hidden">
             <div className="flex items-center justify-between border-b border-[#e5e8eb] px-4 py-2.5">
               <div className="flex items-center gap-1.5">
                 <Icon name="drive" className="h-4 w-4 text-[#3182f6]" />
@@ -220,26 +238,31 @@ export default function Photos({ students, state, showToast }) {
                   <p className="hint mt-1">[자동 분류]를 누르면 날짜·학생별 폴더가 이 자리에 생깁니다.</p>
                 </div>
               ) : (
-                <div className="mt-2 space-y-1.5">
-                  {grouped.map(([path, photos]) => {
-                    const leaf = path.split('/').slice(3).join(' / ')
-                    return (
-                      <div key={path} className="rounded-lg bg-[#f9fafb] px-2.5 py-2">
-                        <div className="flex items-center justify-between gap-2">
-                          <p className="truncate text-[11px] font-medium text-[#333d4b]">
-                            <span className="text-[#b0b8c1]">└ </span>
-                            {leaf}
-                          </p>
-                          <span className="flex-none rounded bg-white px-1.5 py-0.5 text-[10px] font-semibold text-[#3182f6]">
-                            {photos.length}장
-                          </span>
+                <div className="mt-2 space-y-2">
+                  {tree.map(([month, days]) => (
+                    <div key={month} className="rounded-lg bg-[#f9fafb] px-2.5 py-2">
+                      <p className="flex items-center gap-1 text-[11px] font-semibold text-[#4e5968]">
+                        <Icon name="drive" className="h-3 w-3 text-[#b0b8c1]" />
+                        {month}
+                      </p>
+                      {[...days].map(([day, items]) => (
+                        <div key={day} className="mt-1 pl-3">
+                          <p className="text-[10.5px] font-medium text-[#6b7684]">{day}</p>
+                          {items.map((it) => (
+                            <div key={it.student} className="mt-0.5 flex items-center justify-between gap-2 pl-2.5">
+                              <p className="truncate text-[10.5px] text-[#4e5968]">
+                                <span className="text-[#b0b8c1]">└ </span>
+                                {it.student}
+                              </p>
+                              <span className="flex-none text-[10px] font-semibold text-[#3182f6]">
+                                {it.photos.length}장
+                              </span>
+                            </div>
+                          ))}
                         </div>
-                        <p className="mt-0.5 truncate pl-3 text-[10px] text-[#8b95a1]">
-                          {photos.map((p) => p.file).join(', ')}
-                        </p>
-                      </div>
-                    )
-                  })}
+                      ))}
+                    </div>
+                  ))}
                 </div>
               )}
             </div>

@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react'
+import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { ACADEMY, DEFAULT_CHECKED, KEYWORD_GROUPS } from '../data.js'
 import {
   buildFeedback,
@@ -32,6 +32,8 @@ export default function Students({ students, state, addRecord, addFeedback, show
   const [showPrompt, setShowPrompt] = useState(false)
   const [useAI, setUseAI] = useState(false)
 
+  const resultRef = useRef(null)
+
   const student = students.find((s) => s.id === focusStudent) || students[0]
 
   useEffect(() => {
@@ -58,7 +60,8 @@ export default function Students({ students, state, addRecord, addFeedback, show
   const savedFeedbacks = state.feedbacks[student.id] || []
   const scoreSeries = [...todayRecords].reverse().map((r) => r.score).filter((n) => n != null)
   if (scoreSeries.length < 1) scoreSeries.push(student.score)
-  scoreSeries.push(Number(score) || student.score)
+  const liveScore = Number(score) || student.score
+  if (scoreSeries[scoreSeries.length - 1] !== liveScore) scoreSeries.push(liveScore)
 
   const generate = async (nextMode = mode) => {
     setMode(nextMode)
@@ -74,6 +77,7 @@ export default function Students({ students, state, addRecord, addFeedback, show
         })
         setResult(text)
         setResultMeta({ ai: true })
+        revealResult()
         showToast('AI로 문장을 만들었어요', 'ok')
       } else {
         await new Promise((r) => setTimeout(r, 520))
@@ -88,12 +92,18 @@ export default function Students({ students, state, addRecord, addFeedback, show
         })
         setResult(text)
         setResultMeta({ ai: false })
+        revealResult()
       }
     } catch (err) {
       showToast(err.message || '생성하지 못했어요', 'error')
     } finally {
       setLoading(false)
     }
+  }
+
+  const revealResult = () => {
+    if (window.innerWidth >= 1280) return
+    setTimeout(() => resultRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 120)
   }
 
   const copy = async (text, label = '복사했어요') => {
@@ -104,15 +114,16 @@ export default function Students({ students, state, addRecord, addFeedback, show
   const saveRecord = () => {
     if (!result) return
     const isKakao = mode === 'kakao'
-    addRecord(student.id, {
+    const entry = {
       date: new Date().toISOString().slice(0, 10),
       unit: unit || student.unit,
-      summary: isKakao ? '학부모 피드백 발송' : '수업 기록 저장',
-      score: exam ? Number(score) : null,
       text: result,
-      kind: isKakao ? '피드백' : '기록',
-    })
-    addFeedback(student.id, { date: new Date().toISOString().slice(0, 10), text: result, mode })
+    }
+    if (isKakao) {
+      addFeedback(student.id, { ...entry, mode })
+    } else {
+      addRecord(student.id, { ...entry, summary: '수업 기록 저장', score: exam ? Number(score) : null, kind: '기록' })
+    }
     showToast(`${student.name} 기록에 저장했어요`, 'ok')
   }
 
@@ -151,7 +162,7 @@ export default function Students({ students, state, addRecord, addFeedback, show
         <aside className="hidden lg:block">
           <div className="card overflow-hidden">
             <div className="flex items-center justify-between border-b border-[#e5e8eb] px-3.5 py-2.5">
-              <p className="text-[12px] font-bold text-[#4e5968]">학생 4명</p>
+              <p className="text-[12px] font-bold text-[#4e5968]">데모 학생 4명</p>
               <span className="text-[10.5px] text-[#8b95a1]">반별</span>
             </div>
             <div className="p-1.5">
@@ -210,7 +221,7 @@ export default function Students({ students, state, addRecord, addFeedback, show
                   </p>
                 </div>
               </div>
-              <div className="flex items-center gap-2">
+              <div className="ml-auto flex items-center gap-2">
                 <div className="rounded-xl bg-[#f7f8fa] px-3 py-1.5 text-right">
                   <p className="text-[10px] font-medium text-[#8b95a1]">최근 평가</p>
                   <p className="text-[15px] font-bold leading-tight text-[#191f28]">
@@ -311,10 +322,13 @@ export default function Students({ students, state, addRecord, addFeedback, show
                   </div>
                 </section>
 
-                {/* 생성 버튼 */}
-                <section className="card p-4">
+              </div>
+
+              {/* 결과 */}
+              <div className="space-y-3">
+                <section className="card p-3.5">
                   <div className="flex items-center justify-between">
-                    <h3 className="text-[13.5px] font-bold text-[#191f28]">3. 문장 만들기</h3>
+                    <h3 className="text-[13px] font-bold text-[#191f28]">3. 문장 만들기</h3>
                     <button
                       type="button"
                       onClick={() => setUseAI((v) => !v)}
@@ -325,32 +339,30 @@ export default function Students({ students, state, addRecord, addFeedback, show
                       {useAI ? '실제 AI 사용' : '템플릿 사용'}
                     </button>
                   </div>
-                  <div className="mt-3 flex flex-wrap gap-2">
-                    <button type="button" className="btn btn-primary flex-1 sm:flex-none" disabled={loading} onClick={() => generate('kakao')}>
+                  <div className="mt-2.5 flex flex-wrap gap-2">
+                    <button
+                      type="button"
+                      className="btn btn-primary flex-1"
+                      disabled={loading}
+                      onClick={() => generate('kakao')}
+                    >
                       <Icon name="sparkles" className="h-4 w-4" />
                       {loading ? '만드는 중…' : '학부모 피드백 생성'}
                     </button>
                     <button type="button" className="btn btn-line" disabled={loading} onClick={() => generate('record')}>
                       기록용으로 생성
                     </button>
-                    <button
-                      type="button"
-                      className="btn btn-soft"
-                      onClick={() => copy(prompt, '프롬프트를 복사했어요. 클로드에 붙여넣으세요.')}
-                    >
-                      <Icon name="copy" className="h-4 w-4" />
-                      프롬프트 복사
-                    </button>
                   </div>
-                  <p className="hint mt-2">
-                    키가 없어도 바로 나옵니다. 문장이 마음에 안 들면 [다시 쓰기]로 표현만 바꿀 수 있어요.
-                  </p>
+                  <button
+                    type="button"
+                    className="mt-2 flex w-full items-center justify-center gap-1.5 rounded-lg py-1.5 text-[11.5px] font-semibold text-[#6b7684] hover:bg-[#f7f8fa]"
+                    onClick={() => copy(prompt, '프롬프트를 복사했어요. 클로드에 붙여넣으세요.')}
+                  >
+                    <Icon name="copy" className="h-3.5 w-3.5" />
+                    프롬프트만 복사하기
+                  </button>
                 </section>
-              </div>
-
-              {/* 결과 */}
-              <div className="space-y-3">
-                <section className="card overflow-hidden">
+                <section ref={resultRef} className="card scroll-mt-16 overflow-hidden">
                   <div className="flex items-center justify-between border-b border-[#e5e8eb] px-4 py-2.5">
                     <div className="flex items-center gap-1.5">
                       <span className="flex h-5 w-5 items-center justify-center rounded-[6px] bg-[#f2f4f6]">

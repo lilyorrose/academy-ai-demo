@@ -119,7 +119,7 @@ export default function Dashboard({ students, go, state }) {
                     </span>
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-[13px] font-semibold text-[#191f28]">
-                        {s.name} <span className="font-normal text-[#8b95a1]">{s.grade} · {s.class}</span>
+                        {s.name} <span className="font-normal text-[#8b95a1]">{s.class}</span>
                       </p>
                       <p className="truncate text-[11.5px] text-[#8b95a1]">{s.unit} · {s.attendance}</p>
                     </div>

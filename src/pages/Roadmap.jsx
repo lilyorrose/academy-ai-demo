@@ -53,7 +53,7 @@ export default function Roadmap({ go }) {
                     i === 0 ? 'bg-[#e8f3ff] text-[#1b64da]' : 'bg-[#e7f7f0] text-[#1f7a5c]'
                   }`}
                 >
-                  {i + 1}회
+                  {i + 1}
                 </span>
                 <div>
                   <h3 className="text-[14.5px] font-bold text-[#191f28]">{r.title}</h3>

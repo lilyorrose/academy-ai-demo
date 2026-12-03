@@ -11,11 +11,11 @@ import Roadmap from './pages/Roadmap.jsx'
 const PAGES = ['dashboard', 'students', 'photos', 'blog', 'roadmap']
 
 const NAV = [
-  { id: 'dashboard', label: '대시보드', desc: '오늘 할 일', icon: 'dashboard' },
-  { id: 'students', label: '학생 기록 · 피드백', desc: '기록·카톡', icon: 'users' },
-  { id: 'photos', label: '수업 사진 정리', desc: '자동 분류', icon: 'camera' },
-  { id: 'blog', label: '블로그 · 플레이스', desc: '홍보 글', icon: 'blog' },
-  { id: 'roadmap', label: '도입 로드맵', desc: '2회 완성', icon: 'roadmap' },
+  { id: 'dashboard', label: '대시보드', short: '대시보드', desc: '오늘 할 일', icon: 'dashboard' },
+  { id: 'students', label: '학생 기록 · 피드백', short: '학생', desc: '기록·카톡', icon: 'users' },
+  { id: 'photos', label: '수업 사진 정리', short: '사진', desc: '자동 분류', icon: 'camera' },
+  { id: 'blog', label: '블로그 · 플레이스', short: '블로그', desc: '홍보 글', icon: 'blog' },
+  { id: 'roadmap', label: '도입 로드맵', short: '로드맵', desc: '2회 완성', icon: 'roadmap' },
 ]
 
 const TITLES = {
@@ -191,7 +191,7 @@ export default function App() {
               </div>
             </div>
             <span className="hidden text-[11.5px] font-medium text-[#8b95a1] md:block">{today}</span>
-            <Badge tone="brand">데모</Badge>
+            <Badge tone="brand" className="flex-none">데모</Badge>
             <button
               type="button"
               onClick={() => setSettingsOpen(true)}
@@ -234,7 +234,7 @@ export default function App() {
               aria-current={page === item.id ? 'page' : undefined}
             >
               <Icon name={item.icon} className="h-[19px] w-[19px]" strokeWidth={page === item.id ? 2 : 1.7} />
-              <span className="text-[10px] font-semibold leading-none">{item.label.split(' ')[0]}</span>
+              <span className="text-[10px] font-semibold leading-none">{item.short}</span>
             </button>
           ))}
         </div>

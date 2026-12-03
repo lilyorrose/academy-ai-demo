@@ -28,7 +28,7 @@ const S = {
     '계산 과정을 꼼꼼히 적으면서 실수가 줄었어요.',
   ],
   concept: ['{unit} 개념을 끝까지 이해했어요.', '{unit} 설명을 듣고 바로 문제에 적용했어요.'],
-  test: ['오늘 {unit} 단원평가에서 {score}점을 받았어요.{diff}', '단원평가를 봤는데 {score}점이 나왔어요.{diff}'],
+  test: ['단원평가에서 {score}점을 받았어요.{diff}', '단원평가를 봤는데 {score}점이 나왔어요.{diff}'],
   retry: ['틀린 문제를 다시 풀어서 스스로 고쳤어요.', '틀린 문제를 그냥 넘기지 않고 다시 풀었어요.'],
   vocab: ['단어 20개 시험을 통과했어요.', '오늘 본 단어 시험을 통과해서 다음 단계로 넘어갔어요.'],
   listening: ['듣기 문제 정확도가 지난번보다 올라갔어요.', '듣기에서 놓치던 부분을 잡아내기 시작했어요.'],
@@ -73,7 +73,12 @@ export function buildFeedback({
   const ctx = { unit: unit || student.unit, score, diffText: '' }
   if (score != null && student.scorePrev != null) {
     const d = score - student.scorePrev
-    ctx.diffText = d > 0 ? ` 지난번보다 ${d}점 올랐습니다` : d < 0 ? ` 지난번보다 ${Math.abs(d)}점 내려갔습니다` : ' 지난번과 같습니다'
+    ctx.diffText =
+      d > 0
+        ? ` 지난번 ${student.scorePrev}점보다 ${d}점 올랐습니다.`
+        : d < 0
+          ? ` 지난번 ${student.scorePrev}점보다 ${Math.abs(d)}점 내려갔습니다.`
+          : ` 지난번과 같은 점수입니다.`
   }
 
   const lesson = checked.filter((id) => ['concept', 'test', 'retry', 'vocab', 'listening'].includes(id))
@@ -101,15 +106,19 @@ export function buildFeedback({
 
   const name = student.first
   const p = []
-  p.push(`${name} 어머님, 안녕하세요. ${ACADEMY.brand} ${ACADEMY.owner}입니다.`)
+  p.push(`${name} 어머님, 안녕하세요.\n${ACADEMY.brand} ${ACADEMY.owner}입니다.`)
 
   const body = [`오늘 ${name}이는 ${ctx.unit} 수업을 했어요.`]
-  if (lessonLines.length) body.push(...lessonLines.slice(0, 2))
-  else body.push('지난 시간에 배운 내용을 이어서 문제로 확인했어요.')
+  const lessonOnly = lessonLines.filter((l) => !l.includes('점'))
+  if (lessonOnly.length) body.push(...lessonOnly.slice(0, 2))
+  else if (!lessonLines.length) body.push('지난 시간에 배운 내용을 이어서 문제로 확인했어요.')
   p.push(body.join(' '))
 
+  const scoreLine = lessonLines.find((l) => l.includes('점'))
+  if (scoreLine) p.push(scoreLine)
+
   if (attitudeLines.length) {
-    p.push(`${attitudeLines.slice(0, 2).join(' ')}`)
+    p.push(attitudeLines.slice(0, 2).join(' '))
   }
 
   if (nextLines.length) {
@@ -118,7 +127,7 @@ export function buildFeedback({
     p.push(`다음 시간에는 ${ctx.unit} 문제를 조금 더 풀어 보면서 손에 익히도록 하겠습니다.`)
   }
 
-  p.push(`오늘도 ${name}이 잘 다녀갔습니다. 궁금하신 점은 언제든 편하게 연락 주세요. 감사합니다.`)
+  p.push(`오늘도 ${name}이 잘 다녀갔습니다.\n궁금하신 점은 언제든 편하게 연락 주세요. 감사합니다.`)
   return p.join('\n\n')
 }
 
@@ -143,7 +152,7 @@ ${score != null ? `- 오늘 평가: ${score}점` : ''}
 ${kwText}
 
 [쓰는 규칙]
-1. 학부모님이 카카오톡으로 읽는 짧은 글입니다. 4~6문장, 300자 안팎.
+1. 학부모님이 카카오톡으로 읽는 짧은 글입니다. 4~6문장, 250자 안팎.
 2. 반드시 '${student.first} 어머님'으로 시작하고, 마지막에 교습소 이름과 인사를 넣으세요.
 3. 위에 적힌 사실만 쓰세요. 점수·진도·태도를 새로 지어내지 마세요.
 4. 아이를 평가하거나 다른 아이와 비교하지 말고, 오늘 본 행동을 구체적으로 쓰세요.
@@ -165,6 +174,10 @@ const BLOG = {
     ],
     closing:
       '수강료와 시간표는 상담 때 아이의 학년과 진도에 맞춰 안내드립니다. 네이버 톡톡이나 전화로 편하게 문의해 주세요.',
+    faq: [
+      ['방학 특강만 들을 수 있나요?', '네, 가능합니다. 학기 중 정규반과 함께 들어도 되고, 방학 동안만 집중하는 반도 따로 운영합니다. 상담 때 아이 상태를 보고 정하면 됩니다.'],
+      ['형제가 같이 들어도 되나요?', '학년이 다르면 반이 나뉘지만, 두 아이 시간을 붙여서 편성해 드릴 수 있습니다. 상담 때 말씀해 주세요.'],
+    ],
   },
   naesin: {
     title: (kw) => `${kw} | 포항 양덕동 중등 내신, 시험지로 시작합니다`,
@@ -176,6 +189,10 @@ const BLOG = {
     ],
     closing:
       '중1~2 내신반은 소수 정예로 운영합니다. 학교와 학년을 알려 주시면 반 편성과 시간표를 안내드립니다.',
+    faq: [
+      ['학교별로 반이 나뉘나요?', '같은 학교 학생이 많으면 학교 기준으로 묶고, 적으면 시험 유형이 비슷한 학교끼리 함께 수업합니다. 교재는 학교별 기출을 따로 정리합니다.'],
+      ['시험 기간에 추가 수업이 있나요?', '시험 2주 전부터 보강을 운영합니다. 정규 수업과 별도로 시간을 안내드리고, 원하시는 경우에만 신청받습니다.'],
+    ],
   },
   elementary: {
     title: (kw) => `${kw} | 초등 수학, 연산보다 먼저 잡아야 하는 것`,
@@ -186,6 +203,10 @@ const BLOG = {
       ['집에서 해 주실 것', '숙제를 다 했는지만 봐 주시면 됩니다. 틀린 문제는 지우지 말고 그대로 두세요. 저희가 왜 틀렸는지 확인하는 데 그 흔적이 필요합니다.'],
     ],
     closing: '초5~6 반은 화·목 수업합니다. 체험 수업은 상담 후 가능한 시간에 안내드립니다.',
+    faq: [
+      ['연산 문제집을 따로 사야 하나요?', '지금 쓰는 교재 그대로 하셔도 됩니다. 대신 틀린 문제를 지우지 말고 그대로 두시면 저희가 원인을 찾는 데 도움이 됩니다.'],
+      ['숙제가 많지는 않나요?', '하루 20~30분 분량으로 냅니다. 학원 숙제가 학교 숙제를 밀어내지 않게 양을 조절하고 있습니다.'],
+    ],
   },
   exam: {
     title: (kw) => `${kw} | 기말고사 2주, 무엇부터 해야 할까요`,
@@ -196,6 +217,10 @@ const BLOG = {
       ['시험 전날', '새 문제는 풀지 않습니다. 틀린 문제 중 표시해 둔 것만 다시 보고, 서술형 답안 형식을 최종 점검합니다.'],
     ],
     closing: '시험 대비 주간은 정규반 학생 우선으로 운영됩니다. 시간표는 학원으로 문의해 주세요.',
+    faq: [
+      ['다른 학원에 다니면서도 들을 수 있나요?', '가능합니다. 다만 학교 진도와 시험 범위를 먼저 확인해야 해서, 상담 때 학교 시험 범위를 알려 주시면 좋습니다.'],
+      ['시험 대비반만 등록할 수 있나요?', '시험 기간에만 운영하는 단기반이 따로 있습니다. 정규반 정원이 차면 단기반부터 마감될 수 있어요.'],
+    ],
   },
   counsel: {
     title: (kw) => `${kw} | 학부모 상담 주간, 이렇게 준비해 오세요`,
@@ -206,6 +231,10 @@ const BLOG = {
       ['상담 후', '상담 내용과 다음 2주 계획을 카톡으로 정리해 보내 드립니다. 기억에만 두지 않고 글로 남겨 두시면 집에서도 확인하기 쉽습니다.'],
     ],
     closing: '상담은 평일 17시 이전, 토요일 오전에 가능합니다. 네이버 톡톡으로 시간을 남겨 주세요.',
+    faq: [
+      ['상담은 얼마나 걸리나요?', '20~30분 정도입니다. 아이가 함께 오면 더 좋고, 어려우면 부모님만 오셔도 됩니다.'],
+      ['아이가 학원을 싫어하면 어떻게 하나요?', '먼저 아이가 무엇을 힘들어하는지 듣는 것부터 시작합니다. 억지로 다니게 하기보다, 작은 목표를 같이 정해 보는 편이 오래 갑니다.'],
+    ],
   },
 }
 
@@ -235,6 +264,14 @@ export function buildBlog({ topic, keywords }) {
   lines.push(`▶ 마지막으로`)
   lines.push(t.closing)
   lines.push('')
+  if (t.faq) {
+    lines.push('▶ 자주 묻는 질문')
+    t.faq.forEach(([q, a]) => {
+      lines.push(`Q. ${q}`)
+      lines.push(`A. ${a}`)
+      lines.push('')
+    })
+  }
   lines.push(`📍 ${ACADEMY.name} · ${ACADEMY.address}`)
   lines.push(`☎ ${ACADEMY.phone}`)
   lines.push('')

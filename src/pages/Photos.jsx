@@ -339,6 +339,13 @@ export default function Photos({ students, state, showToast }) {
           <p className="mt-3 rounded-lg bg-[#f7f8fa] px-2.5 py-2 text-[10.5px] leading-relaxed text-[#8b95a1]">
             기기와 앱 버전에 따라 메뉴 이름이 조금 다를 수 있어요. 미팅 때 원장님 폰으로 함께 확인해 드립니다.
           </p>
+          <div className="mt-2 flex items-start gap-2 rounded-lg border border-[#e5e8eb] px-2.5 py-2">
+            <Icon name="phoneLink" className="mt-0.5 h-3.5 w-3.5 flex-none text-[#6b7684]" />
+            <p className="text-[10.5px] leading-relaxed text-[#4e5968]">
+              <b className="font-semibold">바로 PC로 보낼 때</b> — 갤럭시의 Quick Share로 Windows PC에 보내거나,
+              Windows ‘휴대폰과 연결’ 앱에서 갤러리를 열 수 있어요. 자주 쓰는 방식 하나만 정해 두면 됩니다.
+            </p>
+          </div>
         </section>
 
         <section className="card p-4">
